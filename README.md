@@ -215,4 +215,6 @@ With git: `git -C ~/.claude/skills/cartoon-shorts pull`. Without git: download i
 
 ---
 
+[![It is all code](docs/its-all-code.jpg)](https://www.youtube.com/watch?v=WcXpPfQ3msc)
+
 Made by [Thread Tales](https://www.youtube.com/channel/UCkIBBXFA-XkI_cB5iSG8qfg). If the skill helps you, show us your first film in the comments of [the video](https://www.youtube.com/watch?v=WcXpPfQ3msc).
