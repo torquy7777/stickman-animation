@@ -1,9 +1,9 @@
 ---
-name: cartoon-shorts
-description: Make animated cartoon Shorts (or longer videos) with Claude, all in code - the story skeleton, a tested cut counter, the "boring picture" prompt for good 3D models, a map check for whole places, a small winter street to start from, and a list of things to check before you post. Use when someone wants to make a cartoon, stickman or 3D story video with code, wants to know how often a video cuts, wants a street or a place for a video, or wants to check a film before posting it.
+name: stickman-animation
+description: Make stickman animations and cartoon Shorts (or longer videos) with Claude, all in code - the story skeleton, a tested cut counter, the "boring picture" prompt for good 3D models, a map check for whole places, a small winter street to start from, and a list of things to check before you post. Use when someone wants to make a cartoon, stickman or 3D story video with code, wants to know how often a video cuts, wants a street or a place for a video, or wants to check a film before posting it.
 ---
 
-# Cartoon Shorts with Claude
+# Stickman Animation with Claude
 
 Everything in this folder is free to use and to change. It was written for this skill; there is no paid pack inside. The people in `street/people.js` have five moods, six things to do with their hands, three kinds of hair, and they can walk and talk. Change them, or build your own.
 

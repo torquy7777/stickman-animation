@@ -1,10 +1,10 @@
-# Cartoon Shorts: a free skill for Claude
+# Stickman Animation: a free skill for Claude
 
-**Make animated cartoon Shorts with Claude, all in code.** You bring one idea. Claude writes, builds, looks at its own work and fixes it.
+**Make stickman animations and cartoon Shorts with Claude, all in code.** You bring one idea. Claude writes, builds, looks at its own work and fixes it.
 
 [![Watch the video](docs/video.jpg)](https://www.youtube.com/watch?v=WcXpPfQ3msc)
 
-This is the skill from the video **[How to Make Animated Shorts Like Ricks Clips With Claude](https://www.youtube.com/watch?v=WcXpPfQ3msc)**. New here? Watch the video first, then come back.
+This is the skill from the video **[How to Make Animated Shorts Like Ricks Clips With Claude](https://www.youtube.com/watch?v=WcXpPfQ3msc)**. New here? Watch the video first, then come back. (In the video the skill still has its first name, "cartoon shorts". It is the same skill.)
 
 **On this page:** [What you get](#what-you-get) · [What you need](#what-you-need) · [Install](#install) · [First run](#first-run) · [Make your first Short](#make-your-first-short) · [Use only one tool](#use-only-one-tool) · [Change the street](#change-the-street) · [Make the film](#make-the-film) · [Help](#help) · [Questions](#questions)
 
@@ -43,28 +43,28 @@ numpy comes with one line: `pip install numpy`
 ### The easy way: let Claude do it
 Open Claude Code and paste this:
 ```
-Install the skill from https://github.com/torquy7777/cartoon-shorts into my personal skills folder, as cartoon-shorts.
+Install the skill from https://github.com/torquy7777/stickman-animation into my personal skills folder, as stickman-animation.
 Then check that Node 22, Python with numpy, ffmpeg and Chrome are there, and tell me what is missing.
 ```
 
 ### With git
 Mac, Linux, or Git Bash on Windows:
 ```
-git clone https://github.com/torquy7777/cartoon-shorts ~/.claude/skills/cartoon-shorts
+git clone https://github.com/torquy7777/stickman-animation ~/.claude/skills/stickman-animation
 ```
 Windows PowerShell:
 ```
-git clone https://github.com/torquy7777/cartoon-shorts "$HOME\.claude\skills\cartoon-shorts"
+git clone https://github.com/torquy7777/stickman-animation "$HOME\.claude\skills\stickman-animation"
 ```
 
 ### Without git
 1. Press the green **Code** button at the top of this page, then **Download ZIP**.
-2. Unzip it and rename the folder from `cartoon-shorts-main` to `cartoon-shorts`.
+2. Unzip it and rename the folder from `stickman-animation-main` to `stickman-animation`.
 3. Put it into your skills folder. If there is no `skills` folder yet, make one.
    - Mac and Linux: `~/.claude/skills/`
    - Windows: `C:\Users\YOUR NAME\.claude\skills\`
 
-**Is it in the right place?** This file must exist: `.claude/skills/cartoon-shorts/SKILL.md`. If you see `cartoon-shorts/cartoon-shorts/SKILL.md`, move the inner folder up.
+**Is it in the right place?** This file must exist: `.claude/skills/stickman-animation/SKILL.md`. If you see `stickman-animation/stickman-animation/SKILL.md`, move the inner folder up.
 
 Then close Claude Code and open it again.
 
@@ -72,7 +72,7 @@ Then close Claude Code and open it again.
 
 Start Claude Code in a new, empty folder and say:
 ```
-Use the cartoon-shorts skill. Do the first run and show me the pictures.
+Use the stickman-animation skill. Do the first run and show me the pictures.
 ```
 Claude runs three small tests. This is what you should see:
 
@@ -88,7 +88,7 @@ If all three work, you are ready. If not, look at [Help](#help).
 
 Say this, with your own idea:
 ```
-Use the cartoon-shorts skill. I want to make a Short, upright, about 60 seconds.
+Use the stickman-animation skill. I want to make a Short, upright, about 60 seconds.
 My idea: WHY MANHOLE COVERS ARE ROUND.
 Ask me what you need to know, then go step by step and show me each step before the next one.
 ```
@@ -115,7 +115,7 @@ Claude then goes through seven steps. **You decide after every step.**
 You don't have to make a whole film. Each tool works alone.
 
 ### Count the cuts in a film
-> "Use the cartoon-shorts skill. Count the real cuts in film.mp4 and show me the page."
+> "Use the stickman-animation skill. Count the real cuts in film.mp4 and show me the page."
 
 Or by hand, from the skill folder:
 ```
@@ -141,7 +141,7 @@ It prints the street as letters and every fault it finds.
 ![The map inspector on the map](docs/map-inspector.jpg)
 
 ### Check a film before you post it
-> "Use the cartoon-shorts skill. Go through the check list with film.mp4."
+> "Use the stickman-animation skill. Go through the check list with film.mp4."
 
 ## Change the street
 
@@ -191,7 +191,7 @@ One minute is about 1,800 pictures. If your computer is slow, make a small film 
 | A long list from the map inspector | That is its job. Say: "Fix the map until it says MAP OK." |
 | A face or a thing looks wrong | Say: "Take a big picture of it, tell me what is wrong, and fix it." |
 
-Still stuck? Copy the whole red text into Claude and say: *"Fix this."* If that does not help, [write to us here](https://github.com/torquy7777/cartoon-shorts/issues) with the text, and say if you use Windows, Mac or Linux.
+Still stuck? Copy the whole red text into Claude and say: *"Fix this."* If that does not help, [write to us here](https://github.com/torquy7777/stickman-animation/issues) with the text, and say if you use Windows, Mac or Linux.
 
 ## Questions
 
@@ -211,7 +211,7 @@ Learn the rhythm from big channels, not their characters, pictures, music or sto
 No. This skill is not connected to any of them.
 
 **How do I get a newer version?**
-With git: `git -C ~/.claude/skills/cartoon-shorts pull`. Without git: download it again.
+With git: `git -C ~/.claude/skills/stickman-animation pull`. Without git: download it again.
 
 ---
 
