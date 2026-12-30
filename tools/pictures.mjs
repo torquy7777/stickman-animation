@@ -1,0 +1,50 @@
+// pictures.mjs: takes pictures of your page, or makes the whole film. No packages needed: Node 22 or newer, Chrome, ffmpeg.
+//   node tools/pictures.mjs street 1,5,10                      three pictures + pictures/sheet.jpg (look at them!)
+//   node tools/pictures.mjs street --film out.mp4              the whole film, 30 pictures a second
+//   options:  --w 1080 --h 1920 (size)   --from 2 --to 6 (a part)   --fps 30   --sound voice.wav   --out folder
+// The page must have:  window.READY = true when it is built,  window.DUR = seconds,  window.render(t) = draw second t,  window.grab() = that picture as a JPEG data address.
+import { createServer } from 'node:http'; import { spawn, spawnSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i < 0 ? d : a[i + 1]; }, dir = path.resolve(a[0] || 'street'), W = +opt('w', 1280), H = +opt('h', 720), film = opt('film', null), fps = +opt('fps', 30), out = opt('out', 'pictures');
+class Stop extends Error { } const die = m => { throw new Stop(m); }, wait = ms => new Promise(r => setTimeout(r, ms)); let chrome, server, ws; const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pictures-'));
+const stop = async () => {                                             // close Chrome, wait until it is really gone, then take the temporary folder away
+  if (chrome && chrome.exitCode === null) { const gone = new Promise(r => chrome.once('exit', r)); try { ws.send('{"id":0,"method":"Browser.close"}'); } catch { chrome.kill(); } await Promise.race([gone, wait(4000)]); if (chrome.exitCode === null) { chrome.kill(); await Promise.race([gone, wait(2000)]); } }
+  server?.close(); for (let i = 0; i < 20; i++) { try { fs.rmSync(tmp, { recursive: true, force: true }); break; } catch { await wait(200); } }
+};
+async function main() {
+if (typeof WebSocket === 'undefined') die('This needs Node 22 or newer. You have ' + process.version);
+if (!fs.existsSync(path.join(dir, 'index.html'))) die('No index.html in ' + dir);
+const times = film ? [] : (a[1] || '1').split(',').map(Number); if (times.some(t => !Number.isFinite(t))) die('The second word must be the seconds, for example 1,5,10');
+// a small web server, because a page cannot load its parts from a plain folder
+const KIND = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
+server = createServer((q, r) => { const p = path.normalize(path.join(dir, decodeURIComponent(new URL(q.url, 'http://x').pathname))), f = p.endsWith(path.sep) ? path.join(p, 'index.html') : p; if (!f.startsWith(dir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': KIND[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+await new Promise(r => server.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${server.address().port}/?w=${W}&h=${H}`;
+// Chrome, without a window
+const E = process.env, places = [E.CHROME, ...{ win32: [E.PROGRAMFILES, E['PROGRAMFILES(X86)'], E.LOCALAPPDATA].filter(Boolean).flatMap(p => [p + '\\Google\\Chrome\\Application\\chrome.exe', p + '\\Microsoft\\Edge\\Application\\msedge.exe']), darwin: ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium'] }[process.platform] || ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/opt/google/chrome/chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser']].filter(p => p && fs.existsSync(p));
+if (!places.length) die('I cannot find Chrome. Install it, or tell me where it is:  CHROME=/path/to/chrome');
+const card = E.CHROME_FLAGS ? E.CHROME_FLAGS.split(' ') : { win32: ['--use-angle=d3d11'], darwin: ['--use-angle=metal'] }[process.platform] || ['--use-gl=angle', '--use-angle=gl-egl'], root = process.getuid?.() === 0 ? ['--no-sandbox'] : [];
+chrome = spawn(places[0], ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + tmp, '--no-first-run', '--no-default-browser-check', '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars', `--window-size=${W},${H}`, ...card, ...root, 'about:blank'], { stdio: 'ignore' });
+let port; for (let i = 0; i < 150 && !port; i++) { await wait(100); try { port = fs.readFileSync(path.join(tmp, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch { } } if (!port) die('Chrome did not start: ' + places[0]);
+let tab; for (let i = 0; i < 50 && !tab; i++) { try { tab = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(q => q.type === 'page'); } catch { } if (!tab) await wait(100); } if (!tab) die('Chrome opened no page');
+ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r, x) => { ws.onopen = r; ws.onerror = () => x(new Error('no line to Chrome')); });
+let id = 0; const open = new Map(), faults = []; ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { open.get(d.id)?.(d); open.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown') faults.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text); else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') faults.push(d.params.args.map(q => q.value ?? q.description).join(' ')); };
+const send = (method, params = {}) => new Promise(r => { open.set(++id, r); ws.send(JSON.stringify({ id, method, params })); }), run = async x => { const d = await send('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true }); if (d.error || d.result.exceptionDetails) die('The page stopped: ' + (d.error?.message || d.result.exceptionDetails.exception?.description || d.result.exceptionDetails.text)); return d.result.result.value; };
+await send('Runtime.enable'); await send('Page.enable'); await send('Page.navigate', { url }); const t0 = Date.now();
+while (!(await run('window.READY === true'))) { if (faults.length) die('The page has a fault:\n' + faults.slice(0, 5).join('\n')); if (Date.now() - t0 > 120000) die('The page was not ready after 2 minutes (window.READY)'); await wait(200); }
+const gpu = await run(`(() => { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return 'none'; const e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; })()`), soft = /swiftshader|llvmpipe|basic render|none/i.test(gpu);
+console.log('built in', ((Date.now() - t0) / 1000).toFixed(1), 's, graphics card:', gpu); if (soft) console.log('! No real graphics card found: this works, but it is very slow. Rent one, or use a computer that has one.');
+const wait1 = `for (const c of document.querySelectorAll('canvas')) { const g = c.getContext('webgl2'); if (g) { g.bindFramebuffer(g.FRAMEBUFFER, null); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); } }`;      // let the graphics card finish before the picture is taken
+const shot = async t => { const s = await run(`(() => { window.render(${t}); ${wait1} return window.grab(); })()`); if (!/^data:image\/jpeg;base64,/.test(s || '')) die('window.grab() gave no JPEG'); return Buffer.from(s.split(',')[1], 'base64'); };
+if (film) {
+  const from = +opt('from', 0), to = +opt('to', await run('window.DUR')), n = Math.round((to - from) * fps), sound = opt('sound', null); fs.mkdirSync(path.dirname(path.resolve(film)), { recursive: true });
+  const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(fps), '-i', '-', ...(sound ? ['-ss', String(from), '-i', sound, '-c:a', 'aac', '-b:a', '192k', '-shortest'] : []), '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', film], { stdio: ['pipe', 'inherit', 'inherit'] }), done = new Promise(r => { ff.on('close', r); ff.on('error', () => r(-1)); }); ff.stdin.on('error', () => { });
+  const s0 = Date.now(), size = []; for (let i = 0; i < n; i++) { const b = await shot(from + i / fps); size.push(b.length); if (!ff.stdin.write(b)) await Promise.race([new Promise(r => ff.stdin.once('drain', r)), done]); if (i === 9 || (i && i % 150 === 0)) console.log(`${i + 1} of ${n} pictures, about ${Math.round((Date.now() - s0) / (i + 1) * (n - i) / 1000)} s left`); }
+  ff.stdin.end(); if (await done !== 0) die('ffmpeg could not write the film'); console.log('film:', film, `${n} pictures, ${((Date.now() - s0) / 1000).toFixed(0)} s`);
+  const mid = [...size].sort((x, y) => x - y)[n >> 1], odd = size.map((x, i) => x < mid * .3 ? (from + i / fps).toFixed(2) : 0).filter(Boolean); if (odd.length) console.log(`! ${odd.length} pictures are nearly empty (black?), look at second ${odd.slice(0, 10).join(', ')}`);
+} else {
+  fs.mkdirSync(out, { recursive: true }); const F = []; for (const t of times) { const f = path.join(out, `t${t.toFixed(2)}.jpg`); fs.writeFileSync(f, await shot(t)); F.push(f); console.log(f); }
+  const c = F.length < 4 ? F.length : H > W ? 6 : 3, r = Math.ceil(F.length / c), w = H > W ? 360 : 640, h = Math.round(w * H / W / 2) * 2, S = path.join(out, 'sheet.jpg');
+  if (F.length > 1) { const k = Math.min(c, F.length), q = spawnSync('ffmpeg', ['-v', 'error', '-y', ...F.flatMap(f => ['-i', f]), '-filter_complex', F.map((_, i) => `[${i}]scale=${w}:${h},setsar=1[p${i}]`).join(';') + ';' + F.map((_, i) => `[p${i}]`).join('') + `xstack=inputs=${F.length}:fill=black:layout=${F.map((_, i) => `${(i % k) * w}_${Math.floor(i / k) * h}`).join('|')}`, '-frames:v', '1', S]); console.log(q.status === 0 ? `all on one page: ${S}` : 'no page: ' + (q.error?.message || q.stderr)); }
+}
+if (faults.length) console.log('! the page reported faults:\n' + [...new Set(faults)].slice(0, 5).join('\n')); 
+}
+let code = 0; try { await main(); } catch (e) { console.error(e instanceof Stop ? e.message : e.stack); code = 1; } await stop(); process.exit(code);

@@ -1,0 +1,9 @@
+// fill.js: finds free spots for small things along the main road, so that no part of the street is empty. The map check and the street use the same spots.
+const { hypot, min, max, abs, sin, floor } = Math, rnd = i => { const s = sin(i * 91.7 + 4.1) * 9631.7; return s - floor(s); };
+const near = (px, pz, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], u = min(1, max(0, ((px - a[0]) * dx + (pz - a[1]) * dz) / (dx * dx + dz * dz || 1))); return hypot(px - a[0] - dx * u, pz - a[1] - dz * u); };
+export const doorAt = (h, k) => [0, -h.w * .27, h.w * .27][k % 3];           // the door is in the middle, on the left or on the right
+export const toRoad = (map, x, z) => min(...map.roads.map(r => min(...r.pts.slice(1).map((p, i) => near(x, z, r.pts[i], p))) - r.w / 2));      // metres to the nearest kerb, minus = on the road
+export const isFree = (map, x, z, r = .5) => toRoad(map, x, z) > r && (!map.rail || abs(x - map.rail.x) > map.rail.w / 2 + r + .4) && !map.houses.some(h => { const [a, b] = /[ew]/.test(h.f) ? [h.d / 2, h.w / 2] : [h.w / 2, h.d / 2]; return abs(x - h.x) < a + r && abs(z - h.z) < b + r; })
+  && ![...map.lamps, ...map.trees].some(p => hypot(p[0] - x, p[1] - z) < r + .5) && ![...map.things, ...map.people].some(p => hypot(p.x - x, p.z - z) < r + 1) && !(map.keep || []).some(k => hypot(k[0] - x, k[1] - z) < k[2] + r) && !(map.fences || []).some(f => near(x, z, [f[0], f[1]], [f[2], f[3]]) < r + .1);
+export const spots = map => { const L = [], F = map.fill, R = map.roads[0]; if (!F) return L; let n = 0; for (const s of [-1, 1]) for (let x = -52; x < 54; x += F.every) { const X = x + rnd(n + 3) * 1.2, z = s * (R.w / 2 + R.walk + .42); n++; if (!isFree(map, X, z, .45)) continue;
+  if (map.houses.some((h, k) => (h.f === 's' && s < 0 || h.f === 'n' && s > 0) && abs(h.x + (s < 0 ? 1 : -1) * doorAt(h, k) - X) < 1.25)) continue; L.push({ x: X, z, id: F.list[n % F.list.length], n, side: s }); } return L; };
